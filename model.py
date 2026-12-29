@@ -26,6 +26,7 @@ EXAMPLE = {
 }
 SEGMENT_COLUMNS = [1, 2, 3]
 SEGMENT_NAMES = ("Lower income", "Mid income", "Higher income")
+MODERATE_THRESHOLD = 15
 REVIEW_THRESHOLD = 0.35
 
 
@@ -117,7 +118,7 @@ class LoanStudy:
         cluster_id = self.segment_model.predict(row[:, SEGMENT_COLUMNS])[0]
         if probability >= 100 * REVIEW_THRESHOLD:
             risk = "Higher"
-        elif probability >= 15:
+        elif probability >= MODERATE_THRESHOLD:
             risk = "Moderate"
         else:
             risk = "Lower"

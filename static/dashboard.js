@@ -9,6 +9,7 @@ function drawChart() {
   chart.width = Math.round(width * pixelRatio);
   chart.height = Math.round(height * pixelRatio);
   const ctx = chart.getContext("2d");
+  if (!ctx) return;
   ctx.scale(pixelRatio, pixelRatio);
 
   const left = 34;
@@ -42,7 +43,7 @@ function drawChart() {
   ctx.beginPath();
   ctx.moveTo(points[0].x, bottom);
   for (const point of points) ctx.lineTo(point.x, point.y);
-  ctx.lineTo(points.at(-1).x, bottom);
+  ctx.lineTo(points[points.length - 1].x, bottom);
   ctx.closePath();
   ctx.fillStyle = area;
   ctx.fill();
@@ -70,8 +71,13 @@ function drawChart() {
     ctx.font = `${width < 380 ? 9 : 10}px system-ui, sans-serif`;
     ctx.fillText(bands[index].label, point.x, bottom + 17);
   });
+  chart.parentElement.classList.add("chart-ready");
+  document.querySelector(".chart-legend").hidden = false;
 }
-new ResizeObserver(drawChart).observe(chart);
+drawChart();
+if (window.ResizeObserver) {
+  new ResizeObserver(drawChart).observe(chart.parentElement);
+}
 window.addEventListener("resize", drawChart);
 
 const navLinks = document.querySelectorAll("nav a");
@@ -89,18 +95,43 @@ markLocation();
 
 const form = document.querySelector("#assessment-form");
 const submitButton = form.querySelector('[type="submit"]');
-const resetButton = form.querySelector('[type="reset"]');
+const resetLink = document.querySelector("#reset-example");
 const formError = document.querySelector("#form-error");
 const resultContext = document.querySelector("#result-context");
 const probability = document.querySelector("#probability");
 const riskLabel = document.querySelector("#risk-label");
 const riskMeter = document.querySelector("#risk-meter");
 const predictedSegment = document.querySelector("#predicted-segment");
-const example = {
-  probability: parseFloat(probability.textContent),
-  risk: riskLabel.textContent.split(" ")[0],
-  segment: predictedSegment.textContent,
-};
+const example = JSON.parse(document.querySelector("#assessment-example").textContent);
+const offlineData = document.querySelector("#offline-model");
+const offlineModel = offlineData ? JSON.parse(offlineData.textContent) : null;
+
+function assessOffline(profile, model) {
+  // Use the fitted scaler and model parameters exported by Python.
+  const { risk, segments, thresholds } = model;
+  const logOdds = risk.coefficients.reduce((sum, coefficient, index) => {
+    const scaled = (profile[index] - risk.means[index]) / risk.scales[index];
+    return sum + coefficient * scaled;
+  }, risk.intercept);
+  const probability = Math.round(1000 / (1 + Math.exp(-logOdds))) / 10;
+
+  const scaledProfile = segments.columns.map((column, index) => (
+    (profile[column] - segments.means[index]) / segments.scales[index]
+  ));
+  const distances = segments.centers.map((center) => center.reduce((sum, coordinate, index) => {
+    const difference = scaledProfile[index] - coordinate;
+    return sum + difference * difference;
+  }, 0));
+  const cluster = distances.indexOf(Math.min(...distances));
+
+  let level = "Lower";
+  if (probability >= thresholds.higher) {
+    level = "Higher";
+  } else if (probability >= thresholds.moderate) {
+    level = "Moderate";
+  }
+  return { probability, risk: level, segment: segments.names[cluster] };
+}
 
 function showResult(result, context) {
   resultContext.textContent = context;
@@ -112,15 +143,25 @@ function showResult(result, context) {
 }
 
 form.addEventListener("submit", async (event) => {
+  if (!offlineModel && !window.fetch) return;
   event.preventDefault();
   formError.hidden = true;
   submitButton.disabled = true;
-  resetButton.disabled = true;
   try {
-    const response = await fetch(form.action, {
+    const profile = {};
+    Object.keys(example.fields).forEach((field) => {
+      profile[field] = form.elements.namedItem(field).value;
+    });
+    if (offlineModel) {
+      const values = offlineModel.fields.map((field) => Number(profile[field]));
+      showResult(assessOffline(values, offlineModel), "Based on the submitted borrower profile");
+      return;
+    }
+
+    const response = await fetch(form.getAttribute("data-api"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(Object.fromEntries(new FormData(form))),
+      body: JSON.stringify(profile),
     });
     if (response.ok) {
       showResult(await response.json(), "Based on the submitted borrower profile");
@@ -129,16 +170,22 @@ form.addEventListener("submit", async (event) => {
       formError.textContent = result.error || "The assessment failed. Please try again.";
       formError.hidden = false;
     }
-  } catch {
+  } catch (error) {
     formError.textContent = "The assessment could not be completed. Please try again.";
     formError.hidden = false;
   } finally {
     submitButton.disabled = false;
-    resetButton.disabled = false;
   }
 });
 
-form.addEventListener("reset", () => {
+resetLink.addEventListener("click", (event) => {
+  event.preventDefault();
+  if (submitButton.disabled) return;
+  Object.keys(example.fields).forEach((field) => {
+    form.elements.namedItem(field).value = example.fields[field];
+  });
   formError.hidden = true;
-  showResult(example, "Based on the example borrower");
+  showResult(example.assessment, "Based on the example borrower");
 });
+
+if (offlineModel) submitButton.disabled = false;
