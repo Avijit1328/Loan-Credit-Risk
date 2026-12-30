@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f7fc">
+  <meta name="theme-color" content="#141c31">
   <title>CreditLens | Loan Risk &amp; Segmentation</title>
   {% if offline %}
   <style>{{ offline.styles|safe }}</style>
@@ -14,184 +14,271 @@
   {% endif %}
 </head>
 <body>
+  <a class="skip-link" href="#overview">Skip to dashboard</a>
   <div class="layout">
     <aside class="sidebar">
       <a class="brand" href="#overview" aria-label="CreditLens overview">
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span>Credit<span class="brand-accent">Lens</span></span>
+        <span>Credit<span>Lens</span></span>
       </a>
       <nav aria-label="Dashboard">
-        <a href="#overview" aria-current="location"><span class="nav-icon tile-icon" aria-hidden="true"></span>Overview</a>
-        <a href="#assessment"><span class="nav-icon gauge-icon" aria-hidden="true"></span>Risk assessment</a>
-        <a href="#segments"><span class="nav-icon group-icon" aria-hidden="true"></span>Customer segments</a>
+        <a href="#overview" aria-current="location"><span class="icon icon-overview" aria-hidden="true"></span>Overview</a>
+        <a href="#assessment" aria-label="Risk assessment"><span class="icon icon-risk" aria-hidden="true"></span><span class="nav-long">Risk assessment</span><span class="nav-short">Assess</span></a>
+        <a href="#segments" aria-label="Customer segments"><span class="icon icon-segments" aria-hidden="true"></span><span class="nav-long">Customer segments</span><span class="nav-short">Segments</span></a>
+        <a href="#performance" aria-label="Model performance"><span class="icon icon-chart" aria-hidden="true"></span><span class="nav-long">Model performance</span><span class="nav-short">Model</span></a>
       </nav>
-      <div class="sidebar-note">
-        <span class="note-dot" aria-hidden="true"></span>
-        <div><strong>Demo workspace</strong><small>Synthetic loan data</small></div>
+      <div class="sidebar-footer">
+        {% if offline %}
+        <span class="offline-label"><i aria-hidden="true"></i> Offline dashboard</span>
+        {% else %}
+        <a href="{{ url_for('download_dashboard') }}" download><span class="icon icon-download" aria-hidden="true"></span>Download offline HTML</a>
+        {% endif %}
       </div>
     </aside>
 
-    <div class="workspace">
+    <main id="overview" class="workspace" tabindex="-1">
       <header class="topbar">
-        <div class="breadcrumb"><span>Analytics</span><span aria-hidden="true">/</span><strong>Loan portfolio</strong></div>
-        <a class="download" href="{{ offline.csv_url if offline else url_for('download_data') }}" download="synthetic_loans.csv"><span class="download-icon" aria-hidden="true">↓</span> Download CSV</a>
+        <div class="topbar-inner">
+          <div class="topbar-title">
+            <span>Loan portfolio</span>
+            <span class="dataset-pill"><i aria-hidden="true"></i>Synthetic data</span>
+          </div>
+          <a class="download" href="{{ offline.csv_url if offline else url_for('download_data') }}" download="synthetic_loans.csv"><span class="icon icon-download" aria-hidden="true"></span>Download CSV</a>
+        </div>
       </header>
 
-      <main id="overview">
+      <div class="content">
         <section class="hero" aria-labelledby="project-title">
           <div class="hero-art" aria-hidden="true">
-            <i class="orbit orbit-outer"></i><i class="orbit orbit-middle"></i><i class="orbit orbit-inner"></i>
-            <i class="orbit-dot dot-top"></i><i class="orbit-dot dot-left"></i><i class="orbit-dot dot-right"></i>
-            <div class="art-bars"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="hero-orbit orbit-outer"></div><div class="hero-orbit orbit-inner"></div>
+            <div class="hero-graph">
+              <div class="hero-grid"></div>
+              <div class="hero-columns">
+                {% for band in bands %}<i style="--height: {{ band.rate }}%"></i>{% endfor %}
+              </div>
+            </div>
+            <i class="hero-spark spark-top"></i><i class="hero-spark spark-bottom"></i>
           </div>
           <div class="hero-content">
-            <h1 id="project-title">Loan Credit Risk &amp;<br> Customer Segmentation</h1>
-            <p>Explore default patterns and borrower profiles in a simulated loan portfolio.</p>
+            <h1 id="project-title">Loan Credit Risk &amp;<br>Customer Segmentation</h1>
+            <p>Estimate default risk and explore borrower profiles in a simulated loan portfolio.</p>
             <div class="hero-actions">
-              <a class="button hero-button" href="#assessment">Assess a loan <span aria-hidden="true">→</span></a>
-              <a class="hero-link" href="#segments">Explore segments <span aria-hidden="true">→</span></a>
+              <a class="button button-mint" href="#assessment">Assess a loan <span aria-hidden="true">→</span></a>
+              <a class="button button-glass" href="#segments">Explore segments</a>
             </div>
           </div>
         </section>
 
-        <section class="overview-section" aria-labelledby="overview-title">
+        <section class="dashboard-section" aria-labelledby="overview-title">
           <div class="section-heading"><h2 id="overview-title">Portfolio overview</h2></div>
-          <div class="stats">
-            <article class="stat">
-              <div class="stat-top"><h3>Loan records</h3><span class="stat-icon icon-blue" aria-hidden="true">▤</span></div>
-              <strong>{{ '{:,}'.format(total) }}</strong><p>Synthetic applications</p>
-            </article>
-            <article class="stat">
-              <div class="stat-top"><h3>Default rate</h3><span class="stat-icon icon-orange trend-icon" aria-hidden="true"></span></div>
-              <strong>{{ '%.1f'|format(default_rate) }}%</strong><p>Observed in the dataset</p>
-            </article>
-            <article class="stat">
-              <div class="stat-top"><h3>Model ROC-AUC</h3><span class="stat-icon icon-green" aria-hidden="true">◎</span></div>
-              <strong>{{ '%.2f'|format(metrics.auc) }}</strong><p>Held-out test score</p>
-            </article>
-            <article class="stat">
-              <div class="stat-top"><h3>Customer segments</h3><span class="stat-icon icon-violet" aria-hidden="true">◈</span></div>
-              <strong>{{ segments|length }}</strong><p>K-means clusters</p>
-            </article>
-          </div>
+          <dl class="stats">
+            <div class="stat">
+              <dt>Loan records <span class="stat-icon tone-blue"><i class="icon icon-rows" aria-hidden="true"></i></span></dt>
+              <dd>{{ '{:,}'.format(total) }}<small>Synthetic applications</small></dd>
+            </div>
+            <div class="stat">
+              <dt>Default rate <span class="stat-icon tone-orange"><i class="icon icon-risk" aria-hidden="true"></i></span></dt>
+              <dd>{{ '%.1f'|format(default_rate) }}<span>%</span><small>Across the full portfolio</small></dd>
+            </div>
+            <div class="stat">
+              <dt>ROC-AUC <span class="stat-icon tone-mint"><i class="icon icon-chart" aria-hidden="true"></i></span></dt>
+              <dd>{{ '%.2f'|format(metrics.auc) }}<small>Held-out test score</small></dd>
+            </div>
+            <div class="stat">
+              <dt>Segments <span class="stat-icon tone-purple"><i class="icon icon-segments" aria-hidden="true"></i></span></dt>
+              <dd>{{ segments|length }}<small>K-means clusters</small></dd>
+            </div>
+          </dl>
 
           <div class="insight-grid">
-            <article class="panel chart-panel">
+            <article class="panel chart-panel" aria-labelledby="score-chart-title">
               <div class="panel-heading">
-                <div><h3>Default rate by credit score</h3><p>Share of loans that defaulted in each score band</p></div>
+                <h3 id="score-chart-title">Default rate by credit score</h3>
+                <p>Share of loans that defaulted in each score band</p>
               </div>
-              <div class="chart-box">
-                <canvas id="default-chart" role="img" aria-label="{% for band in bands %}{{ band.label }}: {{ band.rate }}% default rate{% if not loop.last %}; {% endif %}{% endfor %}"></canvas>
-                <script id="chart-data" type="application/json">{{ bands|tojson }}</script>
-                <table class="chart-fallback">
+              <div class="bar-chart">
+                <div class="axis-labels" aria-hidden="true">
+                  <span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span>
+                </div>
+                <div class="bar-plot">
+                  <div class="gridlines" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+                  <ol class="score-bars" aria-label="Credit score bands">
+                    {% for band in bands %}
+                    <li>
+                      <button type="button" class="score-bar" style="--rate: {{ band.rate }}%" data-band="{{ band.label }}" data-rate="{{ '%.1f'|format(band.rate) }}" data-count="{{ '{:,}'.format(band.count) }}" aria-pressed="{{ 'true' if loop.first else 'false' }}" aria-label="Score {{ band.label }}, {{ '%.1f'|format(band.rate) }} percent default rate, {{ band.count }} loans" disabled>
+                        <span class="score-column" aria-hidden="true"><span class="score-fill"></span><span class="score-value">{{ '%.1f'|format(band.rate) }}%</span></span>
+                        <span class="score-tick" aria-hidden="true">{{ band.label }}</span>
+                      </button>
+                    </li>
+                    {% endfor %}
+                  </ol>
+                </div>
+              </div>
+              <div class="chart-readout" aria-live="polite">
+                <span class="readout-dot" aria-hidden="true"></span>
+                <span>Score <strong id="band-label">{{ bands[0].label }}</strong></span>
+                <span class="readout-divider" aria-hidden="true"></span>
+                <span><strong id="band-rate">{{ '%.1f'|format(bands[0].rate) }}%</strong> defaulted</span>
+                <span class="readout-divider" aria-hidden="true"></span>
+                <span id="band-count">{{ '{:,}'.format(bands[0].count) }} loans</span>
+              </div>
+              <details class="chart-data">
+                <summary>View score-band data</summary>
+                <table>
                   <thead><tr><th scope="col">Credit score</th><th scope="col">Loans</th><th scope="col">Default rate</th></tr></thead>
                   <tbody>
                     {% for band in bands %}
-                    <tr><th scope="row">{{ band.label }}</th><td>{{ band.count }}</td><td>{{ band.rate }}%</td></tr>
+                    <tr><th scope="row">{{ band.label }}</th><td>{{ band.count }}</td><td>{{ '%.1f'|format(band.rate) }}%</td></tr>
                     {% endfor %}
                   </tbody>
                 </table>
-              </div>
-              <div class="chart-legend" hidden><i aria-hidden="true"></i> Observed default rate</div>
+              </details>
             </article>
 
-            <article class="panel distribution-panel">
-              <div class="panel-heading"><div><h3>Segment distribution</h3><p>Share of customers by cluster</p></div></div>
-              <div class="segment-stack" aria-hidden="true">
-                {% for segment in segments %}<span class="segment-{{ loop.index }}" style="flex: {{ segment.count }}"></span>{% endfor %}
+            <article class="panel distribution-panel" aria-labelledby="distribution-title">
+              <div class="panel-heading"><h3 id="distribution-title">Segment distribution</h3><p>Borrowers grouped by financial profile</p></div>
+              <div class="ring-wrap" aria-hidden="true">
+                <div class="segment-ring" style="--first: {{ segments[0].share }}%; --second: {{ segments[0].share + segments[1].share }}%">
+                  <div class="ring-core"><strong>{{ '{:,}'.format(total) }}</strong><span>Borrowers</span></div>
+                </div>
               </div>
               <ul class="distribution-list">
                 {% for segment in segments %}
-                <li><span class="segment-dot segment-{{ loop.index }}" aria-hidden="true"></span><span>{{ segment.name }}<small>{{ segment.count }} borrowers</small></span><strong>{{ segment.share|round(1) }}%</strong></li>
+                <li>
+                  <a href="#segment-{{ loop.index }}" class="segment-{{ loop.index }}">
+                    <span class="segment-dot" aria-hidden="true"></span>
+                    <span class="distribution-name">{{ segment.name }}</span>
+                    <span class="distribution-count">{{ '{:,}'.format(segment.count) }}</span>
+                    <strong>{{ '%.1f'|format(segment.share) }}%</strong>
+                  </a>
+                </li>
                 {% endfor %}
               </ul>
-              <a class="text-link" href="#segments">View segment profiles <span aria-hidden="true">→</span></a>
             </article>
           </div>
         </section>
 
-        <section id="assessment" aria-labelledby="assessment-title">
-          <div class="section-heading"><h2 id="assessment-title">Loan risk assessment</h2></div>
-          <div class="insight-grid">
+        <section id="assessment" class="dashboard-section" aria-labelledby="assessment-title">
+          <div class="section-heading"><h2 id="assessment-title">Loan risk assessment</h2><p>Estimate the likelihood of default for a sample borrower.</p></div>
+          <div class="insight-grid assessment-grid">
             <article class="panel">
-              <div class="panel-heading"><div><h3>Borrower profile</h3><p>Change the example values to estimate default risk.</p></div></div>
+              <div class="panel-heading"><h3>Borrower profile</h3></div>
               <form id="assessment-form" method="post"{% if not offline %} action="{{ url_for('assess_form', _anchor='assessment-result') }}" data-api="{{ url_for('assess') }}"{% endif %}>
+                <fieldset id="sample-profiles" class="samples" hidden>
+                  <legend>Load a sample</legend>
+                  <div>
+                    {% for sample in samples %}
+                    <button class="sample-button" type="button" data-sample="{{ loop.index0 }}" aria-pressed="{{ 'true' if form_values == sample.fields else 'false' }}">{{ sample.name }}</button>
+                    {% endfor %}
+                  </div>
+                </fieldset>
                 <div class="form-fields">
-                  {% for field, label, step in [
-                    ('credit_score', 'Credit score', 1),
-                    ('annual_income', 'Annual income ($)', 'any'),
-                    ('loan_amount', 'Loan amount ($)', 'any'),
-                    ('debt_to_income', 'Debt-to-income ratio (%)', 'any'),
-                    ('loan_term', 'Loan term (months)', 1)
+                  {% for field, label, step, prefix, suffix in [
+                    ('credit_score', 'Credit score', 1, '', ''),
+                    ('annual_income', 'Annual income (USD)', 'any', '$', ''),
+                    ('loan_amount', 'Loan amount (USD)', 'any', '$', ''),
+                    ('debt_to_income', 'Debt-to-income ratio (%)', 'any', '', '%'),
+                    ('loan_term', 'Loan term (months)', 1, '', 'mo')
                   ] %}
-                  <label>{{ label }}
-                    <input type="number" name="{{ field }}" value="{{ form_values[field] }}" min="{{ fields[field][0] }}" max="{{ fields[field][1] }}" step="{{ step }}" inputmode="{{ 'numeric' if step == 1 else 'decimal' }}" required>
-                  </label>
+                  <div class="field">
+                    <label for="{{ field }}">{{ label }}</label>
+                    <div class="input-wrap">
+                      {% if prefix %}<span class="input-unit" aria-hidden="true">{{ prefix }}</span>{% endif %}
+                      <input type="number" id="{{ field }}" name="{{ field }}" value="{{ '%g'|format(form_values[field]) }}" min="{{ fields[field][0] }}" max="{{ fields[field][1] }}" step="{{ step }}" inputmode="{{ 'numeric' if step == 1 else 'decimal' }}" aria-describedby="{{ field }}-range" required>
+                      {% if suffix %}<span class="input-unit" aria-hidden="true">{{ suffix }}</span>{% endif %}
+                    </div>
+                    <small id="{{ field }}-range">{{ '{:,}'.format(fields[field][0]) }}–{{ '{:,}'.format(fields[field][1]) }}</small>
+                  </div>
                   {% endfor %}
                 </div>
                 <div class="form-actions">
-                  <button class="button primary-button" type="submit"{% if offline %} disabled{% endif %}>Calculate risk <span aria-hidden="true">→</span></button>
-                  <a class="reset-button" id="reset-example" href="{{ '#assessment' if offline else url_for('dashboard', _anchor='assessment') }}">Reset example</a>
+                  <button class="button button-primary" type="submit"{% if offline %} disabled{% endif %}><span id="submit-label">Calculate risk</span><span aria-hidden="true">→</span></button>
+                  <a class="reset-link" id="reset-example" href="{{ '#assessment' if offline else url_for('dashboard', _anchor='assessment') }}">Reset example</a>
                 </div>
-                <p id="form-error" role="alert"{% if not form_error %} hidden{% endif %}>{{ form_error or '' }}</p>
-                {% if offline %}<noscript><p>Enable JavaScript to calculate risk in the offline dashboard.</p></noscript>{% endif %}
+                <p id="form-error" class="form-error" role="alert"{% if not form_error %} hidden{% endif %}>{{ form_error or '' }}</p>
+                {% if offline %}<noscript><p class="form-error">Enable JavaScript to calculate risk in the offline dashboard.</p></noscript>{% endif %}
               </form>
             </article>
 
-            <article id="assessment-result" class="panel result-panel" aria-live="polite">
-              <div class="panel-heading"><div><h3>Assessment result</h3><p id="result-context">Based on the {{ 'submitted borrower profile' if submitted else 'example borrower' }}</p></div></div>
-              <div class="result-score">
-                <strong id="probability">{{ assessment.probability }}%</strong>
-                <span id="risk-label" class="risk-badge {{ assessment.risk|lower }}">{{ assessment.risk }} risk</span>
+            <article id="assessment-result" class="panel result-panel" data-risk="{{ assessment.risk|lower }}" aria-labelledby="result-title" tabindex="-1">
+              <div class="panel-heading"><h3 id="result-title">Assessment result</h3><p id="result-context">Based on the {{ 'submitted borrower profile' if submitted else 'example borrower' }}</p></div>
+              <div class="result-body" aria-live="polite" aria-atomic="true">
+                <div class="result-score">
+                  <strong id="probability">{{ '%.1f'|format(assessment.probability) }}%</strong>
+                  <span id="risk-label" class="risk-badge"><i aria-hidden="true"></i><span>{{ assessment.risk }} risk</span></span>
+                </div>
+                <p class="result-caption">Estimated probability of default</p>
+                <div class="risk-scale" aria-hidden="true" style="--moderate: {{ moderate_threshold }}%; --higher: {{ threshold }}%; --position: {{ assessment.probability }}%">
+                  <span class="risk-marker"></span>
+                  <span class="risk-zero">0%</span><span class="risk-max">100%</span>
+                </div>
+                {% set segment_index = (segments | map(attribute='name') | list).index(assessment.segment) + 1 %}
+                <dl class="result-segment"><dt>Customer segment</dt><dd><a id="predicted-segment" href="#segment-{{ segment_index }}">{{ assessment.segment }}</a><span aria-hidden="true"> →</span></dd></dl>
               </div>
-              <div class="result-caption">Estimated probability of default</div>
-              <div class="risk-track" aria-hidden="true"><span id="risk-meter" style="width: {{ assessment.probability }}%"></span></div>
-              <div class="result-segment"><span>Customer segment</span><strong id="predicted-segment">{{ assessment.segment }}</strong></div>
-              <p class="result-note">Demo thresholds are {{ moderate_threshold }}% for moderate risk and {{ threshold }}% for higher risk.</p>
+              <p id="assessment-status" role="status" class="assessment-status" hidden>Inputs changed. Calculate risk to update this result.</p>
+              <dl class="risk-legend" aria-label="Risk thresholds">
+                <div><dt><i aria-hidden="true"></i>Lower</dt><dd>Below {{ moderate_threshold }}%</dd></div>
+                <div><dt><i aria-hidden="true"></i>Moderate</dt><dd>{{ moderate_threshold }}% to &lt;{{ threshold }}%</dd></div>
+                <div><dt><i aria-hidden="true"></i>Higher</dt><dd>{{ threshold }}% and above</dd></div>
+              </dl>
             </article>
           </div>
         </section>
 
-        <section id="segments" aria-labelledby="segments-title">
-          <div class="section-heading"><h2 id="segments-title">Customer segments</h2></div>
-          <article class="panel table-panel">
-            <div class="panel-heading"><div><h3>Segment profiles</h3><p>K-means groups borrowers by income, loan amount and debt-to-income ratio.</p></div></div>
-            <div class="table-scroll" tabindex="0" aria-label="Segment profiles">
-              <table>
-                <thead><tr><th scope="col">Segment</th><th scope="col">Borrowers</th><th scope="col">Avg. income</th><th scope="col">Avg. loan</th><th scope="col">Avg. debt-to-income</th><th scope="col">Default rate</th></tr></thead>
-                <tbody>
-                {% for segment in segments %}
-                  <tr><th scope="row"><span class="segment-dot segment-{{ loop.index }}" aria-hidden="true"></span>{{ segment.name }}</th><td>{{ segment.count }}</td><td>${{ '{:,.0f}'.format(segment.income) }}</td><td>${{ '{:,.0f}'.format(segment.amount) }}</td><td>{{ '%.1f'|format(segment.debt) }}%</td><td>{{ '%.1f'|format(segment.default_rate) }}%</td></tr>
-                {% endfor %}
-                </tbody>
-              </table>
-            </div>
-          </article>
+        <section id="segments" class="dashboard-section" aria-labelledby="segments-title">
+          <div class="section-heading"><h2 id="segments-title">Customer segments</h2><p>K-means groups borrowers by income, loan amount, and debt-to-income ratio.</p></div>
+          <div class="segment-grid">
+            {% for segment in segments %}
+            <article id="segment-{{ loop.index }}" class="panel segment-card segment-{{ loop.index }}" data-segment="{{ segment.name }}" aria-labelledby="segment-title-{{ loop.index }}">
+              <div class="segment-heading">
+                <div><h3 id="segment-title-{{ loop.index }}"><span class="segment-dot" aria-hidden="true"></span>{{ segment.name }}</h3><p>{{ '{:,}'.format(segment.count) }} borrowers</p></div>
+                <span class="share-pill">{{ '%.1f'|format(segment.share) }}% of portfolio</span>
+              </div>
+              <dl class="segment-metrics">
+                <div><dt>Avg. annual income</dt><dd>&#36;{{ '{:,.0f}'.format(segment.income) }}</dd></div>
+                <div><dt>Avg. loan amount</dt><dd>&#36;{{ '{:,.0f}'.format(segment.amount) }}</dd></div>
+                <div><dt>Avg. debt-to-income</dt><dd>{{ '%.1f'|format(segment.debt) }}%</dd></div>
+              </dl>
+              <div class="segment-risk">
+                <span>Observed default rate</span><strong>{{ '%.1f'|format(segment.default_rate) }}%</strong>
+                <span class="segment-meter" aria-hidden="true"><i style="width: {{ segment.default_rate }}%"></i></span>
+              </div>
+            </article>
+            {% endfor %}
+          </div>
         </section>
 
-        <section id="performance" aria-labelledby="performance-title">
-          <div class="section-heading"><h2 id="performance-title">Model performance</h2></div>
-          <article class="panel performance-panel">
-            <div class="panel-heading">
-              <div><h3>Logistic regression</h3><p>Evaluated on {{ metrics.rows }} held-out loans. The table uses a {{ threshold }}% default-probability cutoff.</p></div>
-              <div class="accuracy"><strong>{{ '%.1f'|format(100 * metrics.accuracy) }}%</strong><span>Test accuracy</span></div>
-            </div>
-            <div class="table-scroll" tabindex="0" aria-label="Confusion matrix">
-              <table>
+        <section id="performance" class="dashboard-section" aria-labelledby="performance-title">
+          <div class="section-heading"><h2 id="performance-title">Model performance</h2><p>Logistic regression evaluated on {{ '{:,}'.format(metrics.rows) }} held-out synthetic loans.</p></div>
+          <div class="insight-grid performance-grid">
+            <article class="panel">
+              <div class="panel-heading"><h3>Actual vs. predicted outcomes</h3><p>Classification cutoff at {{ threshold }}% probability of default</p></div>
+              <table class="performance-table">
                 <thead><tr><th scope="col">Actual outcome</th><th scope="col">Predicted non-default</th><th scope="col">Predicted default</th></tr></thead>
                 <tbody>
-                  <tr><th scope="row">Non-default</th><td>{{ metrics.matrix[0][0] }}</td><td>{{ metrics.matrix[0][1] }}</td></tr>
-                  <tr><th scope="row">Default</th><td>{{ metrics.matrix[1][0] }}</td><td>{{ metrics.matrix[1][1] }}</td></tr>
+                  <tr><th scope="row">Non-default</th><td class="correct">{{ metrics.matrix[0][0] }}</td><td>{{ metrics.matrix[0][1] }}</td></tr>
+                  <tr><th scope="row">Default</th><td>{{ metrics.matrix[1][0] }}</td><td class="correct">{{ metrics.matrix[1][1] }}</td></tr>
                 </tbody>
               </table>
-            </div>
-          </article>
+            </article>
+            <article class="panel metrics-panel">
+              <div class="panel-heading"><h3>Test metrics</h3></div>
+              <dl class="test-metrics">
+                <div><dt>ROC-AUC</dt><dd>{{ '%.2f'|format(metrics.auc) }}</dd><dd>How well the model ranks default risk</dd></div>
+                <div><dt>Accuracy</dt><dd>{{ '%.1f'|format(100 * metrics.accuracy) }}%</dd><dd>Share of correct classifications</dd></div>
+              </dl>
+            </article>
+          </div>
         </section>
-        <footer>Educational project using synthetic data. For demonstration only.</footer>
-      </main>
-    </div>
+        <footer>
+          <span>CreditLens is an educational demo. All loan records are synthetic.</span>
+          {% if not offline %}<a class="footer-download" href="{{ url_for('download_dashboard') }}" download>Download offline HTML</a>{% endif %}
+        </footer>
+      </div>
+    </main>
   </div>
   <script id="assessment-example" type="application/json">{{ example|tojson }}</script>
+  <script id="assessment-samples" type="application/json">{{ samples|tojson }}</script>
   {% if offline %}
   <script id="offline-model" type="application/json">{{ offline.model|tojson }}</script>
   <script>{{ offline.script|safe }}</script>

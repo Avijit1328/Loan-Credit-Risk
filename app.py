@@ -4,12 +4,23 @@ import argparse
 import csv
 import io
 
-from flask import Flask, Response, jsonify, render_template, request
+from flask import Flask, Response, jsonify, render_template, request, send_from_directory
 
 from model import EXAMPLE, FIELDS, MODERATE_THRESHOLD, REVIEW_THRESHOLD, LoanStudy
 
 app = Flask(__name__)
 study = LoanStudy()
+SAMPLE_PROFILES = (
+    {"name": "Example", "fields": EXAMPLE},
+    {"name": "Strong credit", "fields": {
+        **EXAMPLE, "credit_score": 770, "annual_income": 98_000,
+        "loan_amount": 18_000, "debt_to_income": 17,
+    }},
+    {"name": "High debt burden", "fields": {
+        **EXAMPLE, "credit_score": 570, "annual_income": 34_000,
+        "loan_amount": 21_000, "debt_to_income": 55, "loan_term": 48,
+    }},
+)
 
 
 @app.get("/")
@@ -31,6 +42,7 @@ def render_dashboard(profile=None, *, error=None, offline=None):
         fields=FIELDS,
         form_values=profile or EXAMPLE,
         example={"fields": EXAMPLE, "assessment": example_assessment},
+        samples=SAMPLE_PROFILES,
         assessment=study.assess(profile) if profile is not None else example_assessment,
         submitted=profile is not None,
         form_error=error,
@@ -96,6 +108,11 @@ def download_data():
         mimetype="text/csv",
         headers={"Content-Disposition": "attachment; filename=synthetic_loans.csv"},
     )
+
+
+@app.get("/offline")
+def download_dashboard():
+    return send_from_directory(app.root_path, "creditlens.html", as_attachment=True)
 
 
 if __name__ == "__main__":
